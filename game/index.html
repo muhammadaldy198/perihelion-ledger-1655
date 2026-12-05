@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perihelion Ledger — 36 Systems, 144 Sites, 60 Relics, 90 Days</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><span class="orbit o1"></span><span class="orbit o2"></span><span class="core"></span></div>
+      <div class="brand-text">
+        <h1>Perihelion Ledger</h1>
+        <p>36 Systems &middot; 144 Sites &middot; 60 Relics &middot; 90 Days</p>
+      </div>
+    </div>
+    <div id="objective" role="status">
+      <span class="obj-label">OBJECTIVE</span>
+      <span id="objective-text">Chart all 36 systems or recover 60 relics before Day 90.</span>
+      <span id="objective-meter"><span id="objective-fill"></span></span>
+    </div>
+    <nav id="tabs" aria-label="Ship stations">
+      <button class="tab active" data-view="chart" type="button"><kbd>1</kbd> Star Chart</button>
+      <button class="tab" data-view="surface" type="button"><kbd>2</kbd> Rover Surface</button>
+      <button class="tab" data-view="codex" type="button"><kbd>3</kbd> Atlas Codex</button>
+      <button class="tab" data-view="yard" type="button"><kbd>4</kbd> Refit Yard</button>
+    </nav>
+    <div class="top-actions">
+      <button id="btn-sound" class="icon-btn" type="button" title="Toggle sound (M)">Sound On</button>
+      <button id="btn-pause" class="icon-btn" type="button" title="Pause (P)">Pause</button>
+      <button id="btn-help" class="icon-btn" type="button" title="Help (H)">? Help</button>
+    </div>
+  </header>
+
+  <section id="resources" aria-label="Ship resources">
+    <div class="res" id="res-day"><span class="res-label">Day</span><strong id="v-day">1 / 90</strong><span class="bar"><span id="bar-day"></span></span></div>
+    <div class="res" id="res-fuel"><span class="res-label">Fuel</span><strong id="v-fuel">80</strong><span class="bar"><span id="bar-fuel"></span></span></div>
+    <div class="res" id="res-hull"><span class="res-label">Hull</span><strong id="v-hull">100</strong><span class="bar"><span id="bar-hull"></span></span></div>
+    <div class="res" id="res-credits"><span class="res-label">Credits</span><strong id="v-credits">120</strong><span class="res-sub">salvage &amp; contracts</span></div>
+    <div class="res" id="res-science"><span class="res-label">Science</span><strong id="v-science">0</strong><span class="res-sub">scans &amp; samples</span></div>
+    <div class="res" id="res-relics"><span class="res-label">Relics</span><strong id="v-relics">0 / 60</strong><span class="bar gold"><span id="bar-relics"></span></span></div>
+    <div class="res" id="res-charted"><span class="res-label">Charted</span><strong id="v-charted">1 / 36</strong><span class="bar teal"><span id="bar-charted"></span></span></div>
+    <div class="res" id="res-sites"><span class="res-label">Sites Found</span><strong id="v-sites">0 / 144</strong><span class="res-sub">4 per system</span></div>
+  </section>
+
+  <main id="layout">
+    <section id="stage">
+      <div class="view active" id="view-chart">
+        <div class="stage-head">
+          <h2>Star Chart <span class="stage-sub">— six regions, thirty-six systems. Click a star to plot a course.</span></h2>
+          <div class="legend">
+            <span><i class="dot ship-dot"></i>Your ship</span>
+            <span><i class="dot dock-dot"></i>Dock</span>
+            <span><i class="dot storm-dot"></i>Storm lane</span>
+            <span><i class="dot giant-dot"></i>Gas giant</span>
+          </div>
+        </div>
+        <canvas id="chart-canvas" width="880" height="520"></canvas>
+        <div class="stage-foot" id="chart-foot">Plotted course appears as a dashed gold lane. Gas giants refund fuel on a gravity assist; storm lanes bite the hull.</div>
+      </div>
+
+      <div class="view" id="view-surface">
+        <div class="stage-head">
+          <h2 id="surface-title">Rover Surface <span class="stage-sub">— drive with WASD or arrow keys.</span></h2>
+          <div class="legend">
+            <span><i class="sw relic-sw"></i>Relic</span>
+            <span><i class="sw site-sw"></i>Site</span>
+            <span><i class="sw sample-sw"></i>Sample</span>
+            <span><i class="sw crystal-sw"></i>Crystal</span>
+            <span><i class="sw fissure-sw"></i>Fissure</span>
+          </div>
+        </div>
+        <canvas id="surface-canvas" width="880" height="520"></canvas>
+        <div class="stage-foot" id="surface-foot">Battery drains per tile. Fissures crack the rover frame and cost hull. Launch when the hold is full.</div>
+      </div>
+
+      <div class="view" id="view-codex">
+        <div class="stage-head">
+          <h2>Atlas Codex <span class="stage-sub">— every system in the ledger, charted or still dark.</span></h2>
+          <div class="legend"><span id="codex-count">1 / 36 charted</span></div>
+        </div>
+        <div id="codex-grid" role="list"></div>
+        <div class="stage-foot">Click a codex card to plot toward that system on the star chart.</div>
+      </div>
+
+      <div class="view" id="view-yard">
+        <div class="stage-head">
+          <h2>Refit Yard <span class="stage-sub">— six refit lines, three tiers each. Dock services below.</span></h2>
+          <div class="legend"><span id="yard-credits">Credits 120</span></div>
+        </div>
+        <div id="yard-body">
+          <div id="upgrade-grid"></div>
+          <aside id="dock-panel">
+            <canvas id="ship-canvas" width="240" height="170"></canvas>
+            <h3 id="dock-title">Dock Services</h3>
+            <p id="dock-note">Refuel and repair at any charted dock.</p>
+            <button id="btn-refuel" class="action wide" type="button">Refuel +20 fuel — 20 cr</button>
+            <button id="btn-repair" class="action wide" type="button">Repair +20 hull — 40 cr</button>
+            <button id="btn-sell" class="action wide" type="button">Sell science data — 2 cr / pt</button>
+          </aside>
+        </div>
+        <div class="stage-foot">Upgrades are permanent for the voyage. Engine and shield tiers pay for themselves on long storm crossings.</div>
+      </div>
+    </section>
+
+    <aside id="side">
+      <section class="panel" id="panel-system">
+        <h3><span id="sys-kicker">Current System</span><span id="sys-region" class="chip">—</span></h3>
+        <div id="sys-name">—</div>
+        <div id="sys-meta">—</div>
+        <p id="sys-desc">—</p>
+        <div id="plot-box">
+          <div class="plot-row"><span>Distance</span><strong id="plot-dist">—</strong></div>
+          <div class="plot-row"><span>Fuel cost</span><strong id="plot-fuel">—</strong></div>
+          <div class="plot-row"><span>Transit</span><strong id="plot-days">—</strong></div>
+          <div class="plot-row"><span>Lane hazard</span><strong id="plot-hazard">—</strong></div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-travel" class="action primary" type="button">Travel</button>
+          <button id="btn-scan" class="action" type="button">Scan System</button>
+          <button id="btn-land" class="action" type="button">Land Rover</button>
+        </div>
+        <div class="btn-row">
+          <button id="btn-launch" class="action" type="button" disabled>Launch to Orbit</button>
+          <button id="btn-restart" class="action ghost" type="button">New Voyage</button>
+        </div>
+        <div id="rover-box">
+          <div class="plot-row"><span>Rover battery</span><strong id="rover-battery">—</strong></div>
+          <div class="plot-row"><span>Haul</span><strong id="rover-haul">—</strong></div>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-contracts">
+        <h3>Contracts <span class="chip" id="contracts-chip">0 / 6 paid</span></h3>
+        <ul id="contract-list"></ul>
+      </section>
+
+      <section class="panel grow" id="panel-log">
+        <h3>Discovery Log</h3>
+        <ol id="log-list" aria-live="polite"></ol>
+      </section>
+    </aside>
+  </main>
+
+  <footer id="statusbar">
+    <span id="status-text">Ledger open. Plot a course from the star chart.</span>
+    <span class="keys">Keys: <kbd>1</kbd>–<kbd>4</kbd> stations &middot; <kbd>WASD</kbd> drive &middot; <kbd>P</kbd> pause &middot; <kbd>H</kbd> help &middot; <kbd>M</kbd> sound</span>
+  </footer>
+</div>
+
+<div id="overlay" hidden>
+  <div id="overlay-card" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
+    <h2 id="overlay-title">Paused</h2>
+    <div id="overlay-body"></div>
+    <div class="btn-row center">
+      <button id="overlay-primary" class="action primary" type="button">Resume</button>
+      <button id="overlay-restart" class="action" type="button">New Voyage</button>
+    </div>
+  </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
